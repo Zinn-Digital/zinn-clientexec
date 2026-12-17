@@ -18,6 +18,11 @@ read as `$args['server']['variables']['plugin_zinn_<Setting_name>']`, `create`/`
 stub of that framework, not yet by a live ClientExec install: order one on a staging ClientExec
 before you sell with it.
 
+**Which buttons a package shows (P7-232).** Suspend only on a running site, Unsuspend only on
+a suspended one; a site that is being set up, failed, or held by Zinn® (restricted or
+quarantined) shows neither, because our abuse desk's holds are not released from a billing
+panel. A status the plugin does not know shows neither as well, never Suspend.
+
 ## Install
 
 1. Copy the `zinn` folder into `plugins/server/` in your ClientExec root, so the plugin lands at

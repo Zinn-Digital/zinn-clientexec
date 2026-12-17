@@ -99,8 +99,45 @@ class PluginZinn extends ServerPlugin
         } catch (Throwable $e) {
             return ['Create'];
         }
-        $suspended = in_array((string) ($row['status'] ?? ''), ['suspended', 'paused'], true);
-        return [$suspended ? 'UnSuspend' : 'Suspend', 'Delete'];
+        return self::actionsForStatus($row['status'] ?? null);
+    }
+
+    /**
+     * The buttons for each site status the platform can return (`SiteStatus` in
+     * openapi/openapi.yaml), P7-232.
+     *
+     * ⛔⛔ An unknown status offers no Suspend or UnSuspend: before this map every status except
+     * `suspended` was treated as running, so a quarantined or failed site offered Suspend, and a
+     * `paused` state the platform never had (the owner dropped plan pause, [A222]) offered
+     * UnSuspend. `integrations/tests/SiteStatusMapTest.php` reads the enum from the spec and
+     * fails when it gains a value this map does not name. `restricted` and `quarantined` are
+     * abuse-desk holds a billing panel cannot release, so they offer neither button.
+     */
+    public const SITE_STATUS_ACTIONS = [
+        'pending' => [],
+        'provisioning' => [],
+        'active' => ['Suspend'],
+        'restricted' => [],
+        'suspended' => ['UnSuspend'],
+        'quarantined' => [],
+        'failed' => [],
+        'deleting' => [],
+        'deleted' => [],
+    ];
+
+    /**
+     * @param mixed $status The `status` field of a service row.
+     * @return array<int,string>
+     */
+    public static function actionsForStatus($status): array
+    {
+        $status = is_string($status) ? $status : '';
+        $buttons = self::SITE_STATUS_ACTIONS[$status] ?? [];
+        if ($status === 'deleting' || $status === 'deleted') {
+            return $buttons;
+        }
+        $buttons[] = 'Delete';
+        return $buttons;
     }
 
     public function doDelete($args)
