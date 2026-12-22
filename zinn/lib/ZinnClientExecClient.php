@@ -742,6 +742,116 @@ class ZinnClientExecClient
         $store->remember($service['id'], $readAt, 'reconcile');
         return $target;
     }
+
+    /**
+     * P7-222: site status => ClientExec status, mirroring the WHMCS module's zinn_siteStatusMap().
+     * ClientExec package statuses by NAME; the endpoint store turns a name into ClientExec's own PACKAGE_STATUS_* constant, never a typed number.
+     *
+     * @return array<string,string>
+     */
+    public static function statusMap(): array
+    {
+        return [
+            'pending' => 'Pending',
+            'provisioning' => 'Pending',
+            'failed' => 'Pending',
+            'active' => 'Active',
+            'restricted' => 'Suspended',
+            'suspended' => 'Suspended',
+            'quarantined' => 'Suspended',
+            'deleting' => 'Cancelled',
+            'deleted' => 'Cancelled',
+        ];
+    }
+
+    /** @return list<string> ClientExec statuses a delivery or a reconcile never changes. */
+    public static function lockedStatuses(): array
+    {
+        return [];
+    }
+
+    /** The ClientExec terminal status: only another terminal event may land on it. */
+    public static function finalStatus(): string
+    {
+        return 'Cancelled';
+    }
+
+    /**
+     * receiveWebhook() with ClientExec's own maps: what the endpoint file calls.
+     *
+     * @param array<string,mixed> $headers
+     * @return array{code:int, body:array<string,mixed>}
+     */
+    public static function receive(string $rawBody, array $headers, ZinnClientExecClientWebhookStore $store, ?int $now = null): array
+    {
+        try {
+            return self::receiveWebhook(
+                $rawBody,
+                $headers,
+                $store,
+                self::statusMap(),
+                self::lockedStatuses(),
+                self::finalStatus(),
+                $now
+            );
+        } catch (ZinnClientExecUnknownStatus $e) {
+            // Refused, never written: an unmapped status is a config fix on the panel, so a
+            // retry cannot help; answer 200 so the platform does not retry it forever.
+            error_log('Zinn webhook: ' . $e->getMessage());
+            return ['code' => 200, 'body' => ['ok' => true, 'applied' => false, 'why' => 'status not configured in zinn-webhook-config.php']];
+        }
+    }
+
+    /**
+     * P7-222 reconcile cron: read every Zinn service from the platform
+     * (GET /v1/reseller/services/<site id>, through $read) and correct the ClientExec status of
+     * any whose delivery never arrived. One unreadable service is counted and skipped, never
+     * the end of the run, so every run reaches every service.
+     *
+     * @param iterable<array{id:string,status:string,site:string}> $services
+     * @param callable(string):array<string,mixed>                 $read
+     * A service whose ClientExec status (or the status it would move to) is not configured is
+     * logged and skipped, never written: counted in `skipped`.
+     *
+     * @return array{checked:int, changed:int, failed:int, skipped:int}
+     */
+    public static function reconcileAll(iterable $services, callable $read, ZinnClientExecClientWebhookStore $store, string $readAt): array
+    {
+        $out = ['checked' => 0, 'changed' => 0, 'failed' => 0, 'skipped' => 0];
+        foreach ($services as $service) {
+            $out['checked']++;
+            try {
+                $view = $read($service['site']);
+            } catch (\Throwable $e) {
+                $out['failed']++;
+                continue;
+            }
+            try {
+                $set = self::reconcileService(
+                    $view,
+                    $service,
+                    $store,
+                    self::statusMap(),
+                    self::lockedStatuses(),
+                    self::finalStatus(),
+                    $readAt
+                );
+            } catch (ZinnClientExecUnknownStatus $e) {
+                error_log('Zinn reconcile: ' . $e->getMessage());
+                $out['skipped']++;
+                continue;
+            }
+            if ($set !== null) {
+                $out['changed']++;
+            }
+        }
+        return $out;
+    }
+}
+
+/** P7-222: a ClientExec status this install's config does not map; the change is refused. */
+final class ZinnClientExecUnknownStatus extends \RuntimeException
+{
 }
 
 /**

@@ -54,6 +54,38 @@ needs):
 ⛔ Do not grant `reseller.manage` to an integration; `reseller.provision` is the key that exists
 so you do not have to.
 
+## Webhooks + reconcile (P7-222)
+
+Zinn tells ClientExec the moment a site changes (suspended, unsuspended, deleted, package changed),
+so a hold placed on our side, or a suspend that finishes after the module call returned, reaches
+ClientExec without waiting for a poll. A cron job corrects anything a delivery missed.
+
+1. Copy `zinn-webhook-config.sample.php` to `zinn-webhook-config.php` in `plugins/server/zinn/` and fill in
+   your database, the module's API address and key.
+2. Subscribe your endpoint once with your reseller key:
+   `POST https://api.zinndigital.com/v1/reseller/webhook-subscriptions` with
+   `{"endpoint": "https://<your ClientExec host>/plugins/server/zinn/webhook.php"}`. The answer shows the signing secret
+   ONCE: paste it into `secrets` (keep two there while you rotate). The platform sends a
+   `reseller.webhook_verify` ping first; `webhook.php` answers it.
+3. Every delivery is HMAC-SHA256 signed (`X-Zinn-Timestamp`, `X-Zinn-Signature`). A bad or
+   older-than-5-minutes signature is refused with `401` and changes nothing; an event older than
+   the last one applied to a service changes nothing.
+4. Add the reconcile cron (it reads each Zinn service with
+   `GET /v1/reseller/services/<site id>` and prints one line of counts):
+
+   ```
+   */15 * * * * php /path/to/clientexec/plugins/server/zinn/reconcile.php
+   ```
+
+**Verify for your install (ClientExec).** Table names are confirmed from ClientExec's own public
+plugins (`domains`, `object_customField`, `customField` with `groupId` 2). ClientExec stores a
+package status as a status ALIAS id, which differs per install, so the sample ships the four
+`status_values` EMPTY and guesses nothing: fill them from your own status aliases, and check the
+custom field name (`User Name`) holds the Zinn site id. Until they are filled, a delivery or a
+reconcile that needs a status is refused (logged, nothing written), and a service whose current
+status id is not in `status_values` is never changed. The reconcile line counts these as
+`skipped (status not configured)`.
+
 ## Licence and author
 
 GPL-2.0-or-later. Neil Lock — CEO, Zinn Digital® Ltd. <https://zinndigital.com>
