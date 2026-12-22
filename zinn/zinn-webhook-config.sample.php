@@ -12,7 +12,7 @@ return [
     'db_user' => '',
     'db_password' => '',
     // For reconcile.php: the same API address and key as the module.
-    'api_address' => 'https://api.zinndigital.com',
+    'api_address' => 'https://api.clientsitepanel.com',
     'api_key' => '',
     // How ClientExec keeps a Zinn service. Confirmed from ClientExec's public plugin code:
     // packages live in `domains` (status column `status`), custom fields in `object_customField`

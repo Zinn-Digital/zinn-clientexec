@@ -45,8 +45,8 @@ class PluginZinn extends ServerPlugin
             ],
             lang('API address') => [
                 'type' => 'text',
-                'description' => lang('Defaults to https://api.zinndigital.com'),
-                'value' => 'https://api.zinndigital.com',
+                'description' => lang('Defaults to https://api.clientsitepanel.com'),
+                'value' => 'https://api.clientsitepanel.com',
             ],
             lang('API key') => [
                 'type' => 'password',

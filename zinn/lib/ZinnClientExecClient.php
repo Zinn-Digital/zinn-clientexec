@@ -32,7 +32,7 @@ class ZinnClientExecClient
      * stamps the release version here, so the User-Agent tells us which module version
      * a panel runs. A source checkout says 'dev'.
      */
-    public const MODULE_VERSION = '1.0.44';
+    public const MODULE_VERSION = '1.0.45';
 
     /**
      * Seconds to wait for the API.
@@ -76,7 +76,7 @@ class ZinnClientExecClient
     {
         $base = trim($base);
         if ($base === '') {
-            $base = 'https://api.zinndigital.com';
+            $base = 'https://api.clientsitepanel.com';
         }
         if (!preg_match('#^https?://#i', $base)) {
             // TLS is not negotiable for a credential that can destroy hosting, so the
@@ -306,7 +306,7 @@ class ZinnClientExecClient
         $headers = [
             'Authorization: Bearer ' . $this->key,
             'Accept: application/json',
-            'User-Agent: ZinnClientExec/' . self::MODULE_VERSION,
+            'User-Agent: ClientSitePanel-ClientExec/' . self::MODULE_VERSION,
         ];
         if ($hasBody) {
             $headers[] = 'Content-Type: application/json';

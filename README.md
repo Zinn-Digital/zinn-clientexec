@@ -28,7 +28,7 @@ panel. A status the plugin does not know shows neither as well, never Suspend.
 1. Copy the `zinn` folder into `plugins/server/` in your ClientExec root, so the plugin lands at
    `plugins/server/zinn/PluginZinn.php`.
 2. In ClientExec, go to **Settings → Plugins → Servers**, enable **Zinn** and add a server:
-   - **API address**: `https://api.zinndigital.com`
+   - **API address**: `https://api.clientsitepanel.com`
    - **API key**: your Zinn® API key (stored encrypted).
 3. On each package set the plugin variables it lists: `plan_code` (one of the plans from
    `GET /v1/reseller/prices`), optionally `billing_interval`, `product_line`, `stack_type`
@@ -63,7 +63,7 @@ ClientExec without waiting for a poll. A cron job corrects anything a delivery m
 1. Copy `zinn-webhook-config.sample.php` to `zinn-webhook-config.php` in `plugins/server/zinn/` and fill in
    your database, the module's API address and key.
 2. Subscribe your endpoint once with your reseller key:
-   `POST https://api.zinndigital.com/v1/reseller/webhook-subscriptions` with
+   `POST https://api.clientsitepanel.com/v1/reseller/webhook-subscriptions` with
    `{"endpoint": "https://<your ClientExec host>/plugins/server/zinn/webhook.php"}`. The answer shows the signing secret
    ONCE: paste it into `secrets` (keep two there while you rotate). The platform sends a
    `reseller.webhook_verify` ping first; `webhook.php` answers it.
