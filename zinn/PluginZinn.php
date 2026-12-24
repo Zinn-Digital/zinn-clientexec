@@ -69,6 +69,10 @@ class PluginZinn extends ServerPlugin
                     'stack_type' => ['type' => 'text', 'label' => 'Stack', 'description' => lang('wordpress, php, static or node.'), 'value' => 'wordpress'],
                     'application' => ['type' => 'text', 'label' => 'Application', 'description' => lang('Optional application to install.'), 'value' => ''],
                     'php_version' => ['type' => 'text', 'label' => 'PHP version', 'description' => lang('Optional, for example 8.3.'), 'value' => ''],
+                    // P7-231: Footprint-Free only; empty = chosen for you, never "none" (Q084).
+                    'cdn_vendor' => ['type' => 'text', 'label' => 'CDN network', 'description' => lang('Footprint-Free only. A CDN network code (your Zinn dashboard lists them by name); empty means chosen for you.'), 'value' => ''],
+                    'dns_vendor' => ['type' => 'text', 'label' => 'DNS network', 'description' => lang('Footprint-Free only. A DNS network code; empty means chosen for you.'), 'value' => ''],
+                    'cdn_tier' => ['type' => 'text', 'label' => 'CDN tier', 'description' => lang('Optional, not on Footprint-Free: off or premium. Empty means the line default.'), 'value' => ''],
                 ],
             ],
         ];
@@ -277,6 +281,15 @@ class PluginZinn extends ServerPlugin
         foreach (['application', 'php_version'] as $optional) {
             if (trim((string) ($meta[$optional] ?? '')) !== '') {
                 $payload[$optional] = trim((string) $meta[$optional]);
+            }
+        }
+        // P7-231: a network choice only on Footprint-Free (a 422 on every other line), and
+        // never a tier there: that line always has its CDN (Q084).
+        $networkLine = $payload['product_line'] === 'footprint_free';
+        foreach ($networkLine ? ['cdn_vendor', 'dns_vendor'] : ['cdn_tier'] as $optional) {
+            $value = trim((string) ($meta[$optional] ?? ''));
+            if ($value !== '') {
+                $payload[$optional] = $optional === 'cdn_tier' ? strtolower($value) : $value;
             }
         }
         return $payload;

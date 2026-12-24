@@ -6,6 +6,10 @@ own version in `MODULE_VERSION`, stamped from that tag at build time.
 
 Newest first. Dates are UTC.
 
+## 2026-12-24
+
+- `cdn_vendor`, `dns_vendor` (Footprint-Free only; empty is chosen for you) and `cdn_tier` (other lines) package variables.
+
 ## 2026-12-22
 
 - Signed webhook receiver; unmapped status ids are refused.

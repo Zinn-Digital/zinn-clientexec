@@ -32,7 +32,8 @@ panel. A status the plugin does not know shows neither as well, never Suspend.
    - **API key**: your Zinn® API key (stored encrypted).
 3. On each package set the plugin variables it lists: `plan_code` (one of the plans from
    `GET /v1/reseller/prices`), optionally `billing_interval`, `product_line`, `stack_type`
-   (defaults to `wordpress`), `application` and `php_version`. The plugin stores the site id in
+   (defaults to `wordpress`), `application`, `php_version`, and (P7-231) `cdn_vendor`,
+   `dns_vendor` and `cdn_tier`: Footprint-Free only: the CDN and DNS network the site goes on (empty is chosen for you, never none: that line always has a CDN; `GET /v1/sites/provider-options` lists them by real name); on other lines an optional CDN tier (`off` or `premium`). The plugin stores the site id in
    the service's built-in `User Name` field, so no custom field is needed.
 4. Order one on a staging ClientExec first.
 
