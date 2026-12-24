@@ -8,6 +8,7 @@ Newest first. Dates are UTC.
 
 ## 2026-12-24
 
+- `region` package variable (not on Footprint-Free, which has no region choice): a region code such as `eu-de`; empty is any region.
 - `cdn_vendor`, `dns_vendor` (Footprint-Free only; empty is chosen for you) and `cdn_tier` (other lines) package variables.
 
 ## 2026-12-22

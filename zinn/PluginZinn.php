@@ -73,6 +73,8 @@ class PluginZinn extends ServerPlugin
                     'cdn_vendor' => ['type' => 'text', 'label' => 'CDN network', 'description' => lang('Footprint-Free only. A CDN network code (your Zinn dashboard lists them by name); empty means chosen for you.'), 'value' => ''],
                     'dns_vendor' => ['type' => 'text', 'label' => 'DNS network', 'description' => lang('Footprint-Free only. A DNS network code; empty means chosen for you.'), 'value' => ''],
                     'cdn_tier' => ['type' => 'text', 'label' => 'CDN tier', 'description' => lang('Optional, not on Footprint-Free: off or premium. Empty means the line default.'), 'value' => ''],
+                    // P7-230: not on Footprint-Free (no region choice there); empty = any region.
+                    'region' => ['type' => 'text', 'label' => 'Region', 'description' => lang('Optional, not on Footprint-Free: a region code such as eu-de (GET /v1/catalog/app/regions lists those with room). Empty means any region.'), 'value' => ''],
                 ],
             ],
         ];
@@ -286,10 +288,12 @@ class PluginZinn extends ServerPlugin
         // P7-231: a network choice only on Footprint-Free (a 422 on every other line), and
         // never a tier there: that line always has its CDN (Q084).
         $networkLine = $payload['product_line'] === 'footprint_free';
-        foreach ($networkLine ? ['cdn_vendor', 'dns_vendor'] : ['cdn_tier'] as $optional) {
+        // P7-230: a region only off Footprint-Free, which has no region choice (Q056); empty is
+        // "any region". A region with no room today is refused at order, naming those that can.
+        foreach ($networkLine ? ['cdn_vendor', 'dns_vendor'] : ['cdn_tier', 'region'] as $optional) {
             $value = trim((string) ($meta[$optional] ?? ''));
             if ($value !== '') {
-                $payload[$optional] = $optional === 'cdn_tier' ? strtolower($value) : $value;
+                $payload[$optional] = $optional !== 'cdn_vendor' && $optional !== 'dns_vendor' ? strtolower($value) : $value;
             }
         }
         return $payload;
