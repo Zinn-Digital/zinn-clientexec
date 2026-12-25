@@ -60,6 +60,16 @@
       "method": "DELETE",
       "path": "/v1/reseller/clients/{}/extras/{}",
       "needs": ["reseller.provision"]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sites/{}/region-move",
+      "needs": ["sites.view"]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/sites/{}/region-move",
+      "needs": ["sites.create"]
     }
   ]
 }

@@ -43,17 +43,27 @@ Exactly **six** permissions, the plugin's own list in
 [`zinn/api-permissions.json`](zinn/api-permissions.json) (every call it makes and what each
 needs):
 
-| Permission           | Why                                              |
-| -------------------- | ------------------------------------------------ |
-| `org.create`         | **Create a client account on the first order.**  |
-| `sites.create`       | Provision a site.                                |
-| `sites.view`         | Checked by the cancel call, with `sites.delete`. |
-| `sites.delete`       | Cancel.                                          |
-| `reseller.view`      | Test connection and read a service's state.      |
-| `reseller.provision` | Suspend, release and set a client's plan.        |
+| Permission           | Why                                                          |
+| -------------------- | ------------------------------------------------------------ |
+| `org.create`         | **Create a client account on the first order.**              |
+| `sites.create`       | Provision a site; start a region move.                       |
+| `sites.view`         | The cancel call (with `sites.delete`); the region move read. |
+| `sites.delete`       | Cancel.                                                      |
+| `reseller.view`      | Test connection and read a service's state.                  |
+| `reseller.provision` | Suspend, release and set a client's plan.                    |
 
 ⛔ Do not grant `reseller.manage` to an integration; `reseller.provision` is the key that exists
 so you do not have to.
+
+## Moving a site to another region (P7-230)
+
+A running site on a package with a `region` offers **MoveRegion**: it moves the site to that
+region (nothing when it already runs there). The first move of a site in 12 months is free; a
+later one adds the wholesale move fee to your Zinn statement (your client is not charged), and
+starts only when the package's `region_move_paid` is `yes`, otherwise the action states the amount
+and moves nothing. A full city, a move already running or a Footprint-Free site is refused in plain
+words before any write. Your webhook receives `site.region_moved` (`region`, `previous_region`)
+once visitors are served from the new city.
 
 ## Webhooks + reconcile (P7-222)
 

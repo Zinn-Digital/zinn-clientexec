@@ -8,6 +8,7 @@ Newest first. Dates are UTC.
 
 ## 2026-12-24
 
+- **MoveRegion** action: moves a running site to its package's `region`. A paid move (after the free one in 12 months, added to your Zinn statement at wholesale) starts only with `region_move_paid` = `yes`; otherwise it states the amount and moves nothing.
 - `region` package variable (not on Footprint-Free, which has no region choice): a region code such as `eu-de`; empty is any region.
 - `cdn_vendor`, `dns_vendor` (Footprint-Free only; empty is chosen for you) and `cdn_tier` (other lines) package variables.
 

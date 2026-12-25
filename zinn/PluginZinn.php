@@ -57,7 +57,7 @@ class PluginZinn extends ServerPlugin
             lang('Actions') => [
                 'type' => 'hidden',
                 'description' => lang('Current actions that are active for this plugin per server'),
-                'value' => 'Create,Delete,Suspend,UnSuspend',
+                'value' => 'Create,Delete,Suspend,UnSuspend,MoveRegion',
             ],
             lang('package_vars_values') => [
                 'type' => 'hidden',
@@ -75,6 +75,10 @@ class PluginZinn extends ServerPlugin
                     'cdn_tier' => ['type' => 'text', 'label' => 'CDN tier', 'description' => lang('Optional, not on Footprint-Free: off or premium. Empty means the line default.'), 'value' => ''],
                     // P7-230: not on Footprint-Free (no region choice there); empty = any region.
                     'region' => ['type' => 'text', 'label' => 'Region', 'description' => lang('Optional, not on Footprint-Free: a region code such as eu-de (GET /v1/catalog/app/regions lists those with room). Empty means any region.'), 'value' => ''],
+                    // P7-230: "Move region" moves a site to this package's Region. A paid move (the
+                    // second in 12 months) is added to YOUR statement at wholesale, so it only
+                    // starts when this is yes; otherwise the button states the amount and stops.
+                    'region_move_paid' => ['type' => 'text', 'label' => 'Allow paid region moves', 'description' => lang('yes or no. A site\'s first region move in 12 months is free; a later one adds the wholesale move fee to your Zinn statement (your client is not charged). With no, Move region states the amount and moves nothing.'), 'value' => 'no'],
                 ],
             ],
         ];
@@ -105,7 +109,14 @@ class PluginZinn extends ServerPlugin
         } catch (Throwable $e) {
             return ['Create'];
         }
-        return self::actionsForStatus($row['status'] ?? null);
+        $buttons = self::actionsForStatus($row['status'] ?? null);
+        // P7-230: offered on a running site whose package names a region; the press decides
+        // (already there, a full city, a paid move the package does not allow) and says why.
+        $region = trim((string) (((array) ($args['package']['variables'] ?? []))['region'] ?? ''));
+        if (($row['status'] ?? null) === 'active' && $region !== '') {
+            $buttons[] = 'MoveRegion';
+        }
+        return $buttons;
     }
 
     /**
@@ -172,6 +183,35 @@ class PluginZinn extends ServerPlugin
         $userPackage = new UserPackage($args['userPackageId']);
         $this->unsuspend($this->buildParams($userPackage));
         return $userPackage->getCustomField('Domain Name') . ' has been unsuspended.';
+    }
+
+    /**
+     * P7-230: "Move region": move the site to its package's Region, or say plainly why not.
+     */
+    public function doMoveRegion($args)
+    {
+        $userPackage = new UserPackage($args['userPackageId']);
+        return $this->moveRegion($this->buildParams($userPackage));
+    }
+
+    /**
+     * @param array<string,mixed> $args
+     */
+    public function moveRegion($args): string
+    {
+        $meta = (array) ($args['package']['variables'] ?? []);
+        $plan = $this->apiClient($args)->moveToRegion(
+            'clientexec',
+            $this->requireSiteId($args),
+            (string) ($meta['region'] ?? ''),
+            strtolower(trim((string) ($meta['region_move_paid'] ?? ''))) === 'yes'
+        );
+        if ($plan['action'] === 'refuse') {
+            throw new CE_Exception($plan['message']);
+        }
+        return $plan['action'] === 'move'
+            ? $plan['message'] . ' The move has started; the site keeps serving visitors until it finishes.'
+            : $plan['message'];
     }
 
     public function unsuspend($args)
