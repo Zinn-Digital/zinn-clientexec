@@ -32,7 +32,7 @@ class ZinnClientExecClient
      * stamps the release version here, so the User-Agent tells us which module version
      * a panel runs. A source checkout says 'dev'.
      */
-    public const MODULE_VERSION = '1.0.75';
+    public const MODULE_VERSION = '1.0.76';
 
     /**
      * Seconds to wait for the API.
